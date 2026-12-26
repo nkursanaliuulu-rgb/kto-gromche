@@ -280,7 +280,7 @@ let view='';
 function setView(v){if(view===v)return;view=v;for(const [id,n] of [['vWait','wait'],['vCount','count'],['vRace','race'],['vDone','done']])$(id).classList.toggle('off',n!==v)}
 
 /* ---------- ожидание: счётчик и чипы ---------- */
-const chipEls=new Map();
+const chipEls=new Map();let capFit=40;
 function plural(n,a,b,c){const m10=n%10,m100=n%100;return m10===1&&m100!==11?a:(m10>=2&&m10<=4&&(m100<12||m100>14))?b:c}
 function renderWait(){
   const now=srvNow();
@@ -289,15 +289,16 @@ function renderWait(){
   $('cntN').textContent=alive.length;$('cntL').textContent=plural(alive.length,'игрок','игрока','игроков');
   $('cntMic').textContent='🎤 микрофон включён у '+mic;
   $('empty').style.display=alive.length?'none':'block';
-  const MAX=alive.length>64?63:64;
+  const MAX=Math.min(capFit,alive.length>40?39:40); // новые имена сверху, старые уходят в «и ещё N»
   const list=alive.slice().sort((a,b)=>a.seen-b.seen).slice(-MAX);
   const keep=new Set(list.map(p=>p.id));
   for(const [id,el] of chipEls)if(!keep.has(id)){el.remove();chipEls.delete(id)}
   const box=$('chips');
-  for(const p of list){let el=chipEls.get(p.id);if(!el){el=document.createElement('div');el.className='chip';chipEls.set(p.id,el);box.insertBefore(el,$('chipMore'))}
+  for(const p of list){let el=chipEls.get(p.id);if(!el){el=document.createElement('div');el.className='chip';chipEls.set(p.id,el);box.prepend(el)}
     if(el.textContent!==p.name)el.textContent=p.name;el.classList.toggle('mic',!!p.mic)}
   let more=$('chipMore');if(!more){more=document.createElement('div');more.id='chipMore';more.className='chip more';box.appendChild(more)}
   more.style.display=alive.length>MAX?'':'none';more.textContent='и ещё '+(alive.length-MAX);
+  if(box.scrollHeight>box.clientHeight+2&&capFit>4)capFit=Math.max(4,Math.min(capFit,list.length)-1); // не влезает — показываем меньше имён
   $('bStart').disabled=busy;
 }
 
@@ -390,7 +391,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
 function setGame(g){
   const prev=game.round_id;
   game={status:g.status,round_id:g.round_id,duration_s:g.duration_s,started_at:g.started_at};
-  if(prev!=null&&prev!==g.round_id){P.clear();players=[]}
+  if(prev!=null&&prev!==g.round_id){P.clear();players=[];parts=[];confUntil=0;capFit=40}
 }
 
 /* ---------- главный цикл ---------- */
