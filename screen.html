@@ -73,7 +73,7 @@ canvas.full{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-ev
 #rTimer{font:900 92px/1 'Unbounded',sans-serif;color:var(--cyan);text-shadow:0 0 24px var(--cyan);min-width:240px;text-align:right}
 #lanes{position:absolute;left:60px;right:60px;top:200px;height:760px}
 #finishLine{position:absolute;top:0;bottom:0;right:70px;width:26px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/26px 26px;opacity:.85;box-shadow:0 0 30px rgba(255,255,255,.4)}
-.lane{position:absolute;left:0;right:0;height:72px;transition:top .55s cubic-bezier(.3,.8,.3,1)}
+.lane{position:absolute;left:0;right:0;height:72px;transition:top .45s cubic-bezier(.3,.8,.3,1)}
 .lane .rk{position:absolute;left:0;top:6px;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 30px 'Unbounded',sans-serif;background:rgba(255,255,255,.12);color:#fff}
 .lane .nm{unicode-bidi:isolate;position:absolute;left:76px;top:0;width:330px;height:72px;line-height:72px;font-size:38px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lane .tr{position:absolute;left:420px;right:70px;top:30px;height:12px;border-radius:6px;background:rgba(255,255,255,.1)}
@@ -311,7 +311,10 @@ let TOP=10, LANE_H=79, rankOrder=[], lastRank=0;
 function renderRace(){
   // порядок дорожек пересчитываем не чаще раза в 0,9 с, чтобы машинки не «прыгали»
   const nowT=performance.now();
-  if(nowT-lastRank>900||rankOrder.length!==players.length){lastRank=nowT;rankOrder=players.slice().sort((a,b)=>(b.d-a.d)||rankSort(a,b)).map(p=>p.id)}
+  if(nowT-lastRank>1500||rankOrder.length!==players.length){lastRank=nowT;
+    // ступеньки по 2%: близкие соседи не меняются местами туда-сюда, порядок внутри ступеньки — прежний
+    const prev=new Map(rankOrder.map((id,i)=>[id,i]));const q=p=>p.t>=100?1000:Math.floor(p.d/2);
+    rankOrder=players.slice().sort((a,b)=>(q(b)-q(a))||((prev.get(a.id)??1e9)-(prev.get(b.id)??1e9))||rankSort(a,b)).map(p=>p.id)}
   const sorted=rankOrder.map(id=>P.get(id)).filter(Boolean);
   const n=sorted.length;
   TOP=Math.min(10,n);
