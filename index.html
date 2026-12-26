@@ -39,7 +39,7 @@ section{width:100%;display:flex;flex-direction:column;align-items:center;gap:18p
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 .cd{font:900 170px/1 'Unbounded',sans-serif;color:#ffe14d;text-shadow:0 0 30px #ffb31a,0 0 70px #ff2bd6;animation:pop .9s ease-out}
 @keyframes pop{0%{transform:scale(.4);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
-.shout{font:900 64px/1 'Unbounded',sans-serif;color:#fff;text-shadow:0 0 18px #ff2bd6,0 0 50px #ff2bd6;animation:shake .35s infinite}
+.shout{font:900 min(64px,13.5vw)/1 'Unbounded',sans-serif;white-space:nowrap;color:#fff;text-shadow:0 0 18px #ff2bd6,0 0 50px #ff2bd6;animation:shake .35s infinite}
 @keyframes shake{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.07) rotate(2deg)}}
 .track{width:100%;height:64px;border-radius:32px;background:rgba(255,255,255,.07);border:2px dashed rgba(255,255,255,.25);position:relative;overflow:visible}
 .track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:32px;background:linear-gradient(90deg,rgba(255,43,214,.35),rgba(255,43,214,.85));width:0}
@@ -50,6 +50,7 @@ section{width:100%;display:flex;flex-direction:column;align-items:center;gap:18p
 .place-sub{font:700 24px/1.3 'Rubik',sans-serif;margin:0}
 .small{font-size:15px;color:#a99bd0;margin:0;line-height:1.4}
 .warn{background:rgba(255,92,225,.14);border:2px solid rgba(255,92,225,.5);border-radius:16px;padding:14px;font-size:17px;line-height:1.4;text-align:left}
+.out-ico{font-size:80px;line-height:1}
 </style>
 </head>
 <body>
@@ -57,50 +58,57 @@ section{width:100%;display:flex;flex-direction:column;align-items:center;gap:18p
   <!-- 1. Имя -->
   <section id="sJoin">
     <div class="mic-ico">🎤</div>
-    <h1>Кто <span>громче?</span></h1>
-    <p class="lead">Кричите в телефон, и ваша машинка помчится к финишу на большом экране!</p>
-    <input type="text" id="nm" maxlength="20" placeholder="Ваше имя" autocomplete="given-name" enterkeyhint="go">
+    <h1 id="ttl">Кто <span>громче?</span></h1>
+    <p class="lead" data-t="lead"></p>
+    <input type="text" id="nm" maxlength="20" autocomplete="given-name" enterkeyhint="go">
     <p class="err" id="err" role="alert"></p>
-    <button class="btn" id="go">🎤 Включить микрофон и играть</button>
-    <p class="small">Браузер спросит доступ к микрофону, нажмите «Разрешить».</p>
+    <button class="btn" id="go" data-t="go"></button>
+    <p class="small" data-t="allow"></p>
   </section>
 
   <!-- 2. Ждём старта -->
   <section id="sWait" class="hidden">
-    <p class="hello">Привет, <b id="hName"></b>!</p>
+    <p class="hello" id="hello"></p>
     <div class="meter"><i id="m1"></i></div>
-    <div class="meter-lbl" id="m1lbl">Покричите, проверьте полоску</div>
-    <p class="status dots" id="waitTxt">Ждём старта. Смотрите на большой экран</p>
+    <div class="meter-lbl" id="m1lbl" data-t="test"></div>
+    <p class="status dots" id="waitTxt"></p>
     <div id="noMic" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:14px">
       <div class="warn" id="noMicTxt"></div>
-      <button class="btn pink" id="retryMic">🎤 Включить микрофон</button>
+      <button class="btn pink" id="retryMic" data-t="mic"></button>
     </div>
-    <p class="small">Не закрывайте эту страницу и не блокируйте экран.</p>
+    <p class="small" data-t="keep"></p>
   </section>
 
   <!-- 3. Отсчёт -->
   <section id="sCount" class="hidden">
-    <p class="status">Приготовьтесь!</p>
+    <p class="status" data-t="ready"></p>
     <div class="cd" id="cd">3</div>
   </section>
 
   <!-- 4. Гонка -->
   <section id="sRace" class="hidden">
-    <div class="shout">КРИЧИ!</div>
+    <div class="shout" data-t="shout"></div>
     <div class="meter"><i id="m2"></i></div>
     <div class="track"><div class="fill" id="fill"></div><div class="car" id="car"><b style="display:inline-block;transform:scaleX(-1)">🏎️</b></div><div class="flag">🏁</div></div>
     <div class="pct" id="pct">0%</div>
-    <p class="small" id="raceHint">Чем громче, тем быстрее едет машинка</p>
-    <button class="btn pink hidden" id="retryMic2">🎤 Включить микрофон</button>
+    <p class="small" id="raceHint"></p>
+    <button class="btn pink hidden" id="retryMic2" data-t="mic"></button>
   </section>
 
   <!-- 5. Результат -->
   <section id="sDone" class="hidden">
     <div class="mic-ico" id="dIco">🏆</div>
-    <p class="place-sub" id="dTop">Ваше место</p>
+    <p class="place-sub" id="dTop"></p>
     <div class="place" id="dPlace">…</div>
     <p class="place-sub" id="dSub"></p>
-    <p class="status dots">Ждём следующую игру</p>
+    <p class="status dots" data-t="next"></p>
+  </section>
+
+  <!-- 6. Не прошёл в следующий раунд -->
+  <section id="sOut" class="hidden">
+    <div class="out-ico">📣</div>
+    <p class="hello" id="outTxt"></p>
+    <p class="status" data-t="outSub"></p>
   </section>
 </main>
 
@@ -109,9 +117,53 @@ const SB_URL='https://pxkqsapnjphofiktrzes.supabase.co';
 const SB_KEY='sb_publishable_SZ4yZkWnImwGW6wJpXi2Ow_cGaVbdNL';
 const EVENT=(()=>{const e=(new URLSearchParams(location.search).get('e')||'').toLowerCase().trim();return /^[a-z0-9-]{1,40}$/.test(e)?e:'party1'})();
 const $=id=>document.getElementById(id);
-const SECTIONS=['sJoin','sWait','sCount','sRace','sDone'];
+const SECTIONS=['sJoin','sWait','sCount','sRace','sDone','sOut'];
 let shown='';
 function show(n){if(shown===n)return;shown=n;for(const s of SECTIONS)$(s).classList.toggle('hidden',s!==n)}
+
+/* ---------- языки: один язык на всю игру, берётся из строки игры ---------- */
+const I18N={
+ ru:{title:'Кто громче?',lead:'Кричите в телефон, и ваша машинка помчится к финишу на большом экране!',name:'Ваше имя',go:'🎤 Включить микрофон и играть',
+   allow:'Браузер спросит доступ к микрофону, нажмите «Разрешить».',noName:'Напишите имя, чтобы его увидели на экране',micBusy:'Включаю микрофон…',
+   hello:'Привет, {n}!',test:'Покричите, проверьте полоску',wait:'Ждём старта. Смотрите на большой экран',over:'Гонка уже закончилась. Ждём следующую игру',
+   keep:'Не закрывайте эту страницу и не блокируйте экран.',mic:'🎤 Включить микрофон',ready:'Приготовьтесь!',shout:'КРИЧИ!',
+   hint:'Кричите изо всех сил: обычная речь почти не двигает машинку',fin:'Финиш! 🏁 Ждём остальных',timeUp:'Время вышло!',place:'Ваше место',
+   of:n=>'из '+n+(n%10===1&&n%100!==11?' игрока':' игроков'),finish:'Финиш!',counting:'Считаем места…',next:'Ждём следующую игру',
+   out:'Вы не прошли в этот раунд',outSub:'Болейте за финалистов 📣',
+   micDenied:'Микрофон запрещён. Нажмите «аА» или 🔒 в адресной строке → «Микрофон» → «Разрешить» и нажмите кнопку ниже.',
+   micNone:'Микрофон не найден на этом устройстве.',micFail:'Не удалось включить микрофон. Откройте ссылку в Safari или Chrome (не внутри Instagram/Telegram) и попробуйте ещё раз.'},
+ ky:{title:'Ким катуу кыйкырат?',lead:'Телефонго кыйкырыңыз, ошондо машинаңыз чоң экранда маррага карай чуркайт!',name:'Атыңыз',go:'🎤 Микрофонду күйгүзүп, ойноо',
+   allow:'Браузер микрофонго уруксат сурайт, «Разрешить» же «Allow» баскычын басыңыз.',noName:'Экранда көрүнүшү үчүн атыңызды жазыңыз',micBusy:'Микрофон күйүүдө…',
+   hello:'Салам, {n}!',test:'Кыйкырып, тилкени текшериңиз',wait:'Башталышын күтөбүз. Чоң экранды караңыз',over:'Жарыш бүтүп калды. Кийинки оюнду күтөбүз',
+   keep:'Бул баракты жаппаңыз жана экранды бөгөттөбөңүз.',mic:'🎤 Микрофонду күйгүзүү',ready:'Даярданыңыз!',shout:'КЫЙКЫР!',
+   hint:'Бар күчүңүз менен кыйкырыңыз: жөн гана сүйлөсөңүз, машина дээрлик жылбайт',fin:'Марра! 🏁 Башкаларды күтөбүз',timeUp:'Убакыт бүттү!',place:'Сиздин орун',
+   of:n=>n+' оюнчунун ичинен',finish:'Марра!',counting:'Орундарды эсептеп жатабыз…',next:'Кийинки оюнду күтөбүз',
+   out:'Сиз бул айлампага өткөн жоксуз',outSub:'Финалисттерге күйөрман болуңуз 📣',
+   micDenied:'Микрофонго тыюу салынган. Дарек сабындагы «аА» же 🔒 белгисин басып → «Микрофон» → «Уруксат берүү», анан төмөнкү баскычты басыңыз.',
+   micNone:'Бул түзмөктө микрофон табылган жок.',micFail:'Микрофон күйгөн жок. Шилтемени Safari же Chrome аркылуу ачыңыз (Instagram/Telegram ичинде эмес) жана кайра аракет кылыңыз.'},
+ en:{title:'Who is louder?',lead:'Shout into your phone and your car will race to the finish on the big screen!',name:'Your name',go:'🎤 Turn on mic and play',
+   allow:'The browser will ask for the microphone, tap “Allow”.',noName:'Enter your name so it shows on the screen',micBusy:'Turning on the mic…',
+   hello:'Hi, {n}!',test:'Shout to test the bar',wait:'Waiting for the start. Watch the big screen',over:'The race is over. Waiting for the next game',
+   keep:"Keep this page open and don't lock the screen.",mic:'🎤 Turn on mic',ready:'Get ready!',shout:'SHOUT!',
+   hint:'Shout as hard as you can: normal talking barely moves the car',fin:'Finish! 🏁 Waiting for the others',timeUp:'Time is up!',place:'Your place',
+   of:n=>'of '+n+(n===1?' player':' players'),finish:'Finish!',counting:'Counting places…',next:'Waiting for the next game',
+   out:"You didn't make it to this round",outSub:'Cheer for the finalists 📣',
+   micDenied:'Microphone blocked. Tap “aA” or 🔒 in the address bar → “Microphone” → “Allow”, then tap the button below.',
+   micNone:'No microphone found on this device.',micFail:'Could not turn on the mic. Open the link in Safari or Chrome (not inside Instagram/Telegram) and try again.'}
+};
+let lang=localStorage.getItem('loud:lang:'+EVENT)||'ru', titleTxt='';
+const T=(k,...a)=>{const v=(I18N[lang]||I18N.ru)[k];return typeof v==='function'?v(...a):v};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function applyLang(){
+  document.documentElement.lang=lang;
+  for(const el of document.querySelectorAll('[data-t]'))el.textContent=T(el.dataset.t);
+  $('nm').placeholder=T('name');
+  const t=(titleTxt||T('title')).trim();const i=t.lastIndexOf(' ');
+  $('ttl').innerHTML=i>0?esc(t.slice(0,i))+' <span>'+esc(t.slice(i+1))+'</span>':'<span>'+esc(t)+'</span>';
+  $('ttl').style.fontSize=(t.length<=14?40:t.length<=22?32:26)+'px';
+  document.title=t;
+}
+applyLang();
 
 /* ---------- игрок: id и токен храним в телефоне ---------- */
 const LS='loud:'+EVENT;
@@ -125,7 +177,7 @@ $('nm').value=me.name||'';
 async function rpc(fn,body){
   const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),6000);
   try{
-    const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal,keepalive:false});
+    const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal});
     if(!r.ok)throw new Error('http '+r.status);
     return await r.json();
   }finally{clearTimeout(t)}
@@ -139,9 +191,10 @@ function noteClock(srvIso,t0,t1){
 const srvNow=()=>Date.now()+clockOff;
 
 /* ---------- микрофон и громкость ---------- */
-let actx=null, analyser=null, buf=null, micOn=false, stream=null;
-let level=0;           // сглаженная громкость 0..1
+let actx=null, analyser=null, buf=null, fbuf=null, micOn=false, stream=null;
+let level=0;           // сглаженная «сила крика» 0..1
 let floorDb=-58;       // уровень шума (подстраивается в ожидании)
+let bright=0.3;        // сглаженная «яркость» спектра 0..1
 const quietHist=[];
 async function startMic(){
   try{
@@ -153,35 +206,49 @@ async function startMic(){
   const src=actx.createMediaStreamSource(stream);
   analyser=actx.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=0;
   src.connect(analyser);
-  buf=new Float32Array(analyser.fftSize);
+  buf=new Float32Array(analyser.fftSize);fbuf=new Float32Array(analyser.frequencyBinCount);
   micOn=true;
   stream.getAudioTracks().forEach(tr=>tr.addEventListener('ended',()=>{micOn=false;}));
 }
 function readDb(){
-  if(!analyser)return -100;
   if(analyser.getFloatTimeDomainData)analyser.getFloatTimeDomainData(buf);
   else{const b=new Uint8Array(analyser.fftSize);analyser.getByteTimeDomainData(b);for(let i=0;i<b.length;i++)buf[i]=(b[i]-128)/128;}
   let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];
-  const rms=Math.sqrt(s/buf.length);
-  return 20*Math.log10(rms+1e-7);
+  return 20*Math.log10(Math.sqrt(s/buf.length)+1e-7);
 }
-/* «дБ-подобная» шкала: от (шум зала +10 дБ) до -8 дБFS, сверху срез.
-   Подъём уровня ограничен по скорости, поэтому стук по микрофону не даёт рывка. */
+/* Доля энергии выше 1,2 кГц в полосе 150 Гц–5 кГц. Крик «яркий» (много обертонов 1–4 кГц),
+   обычная речь в упор — гулкая, энергия в основном ниже 1 кГц. */
+function readHf(){
+  analyser.getFloatFrequencyData(fbuf);
+  const hz=actx.sampleRate/analyser.fftSize;
+  const a=Math.max(1,Math.round(150/hz)),m=Math.round(1200/hz),b=Math.min(fbuf.length-1,Math.round(5000/hz));
+  let lo=0,hi=0;for(let i=a;i<=b;i++){const p=Math.pow(10,fbuf[i]/10);if(i<m)lo+=p;else hi+=p}
+  return hi/(lo+hi+1e-12);
+}
+/* Сила крика = громкость × яркость.
+   Громкость: от (шум зала +12 дБ, но не ниже -34 дБFS) до -10 дБFS, крутая кривая (степень 2,2):
+   речь в упор (~-20 дБ) даёт ~0,3, крик (-10 дБ и громче) — 1.
+   Яркость: 0,25 для гулкого звука, 1 для крика. Итог для речи ~0,1, для крика ~1.
+   Подъём ограничен по скорости, поэтому стук по микрофону не даёт рывка. */
 const RISE=2.6, FALL=5;  // доля шкалы в секунду
 function sample(dt){
+  if(!analyser)return 0;
   const db=readDb();
   if(phase==='wait'&&db>-100){quietHist.push(db);if(quietHist.length>120)quietHist.shift();
     if(quietHist.length>=20){const s=quietHist.slice().sort((a,b)=>a-b);floorDb=Math.max(-68,Math.min(-36,s[Math.floor(s.length*.2)]));}}
-  const lo=floorDb+10, hi=-8; // низ: шум зала +10 дБ, верх: -8 дБFS (выше — срез)
-  let raw=(db-lo)/(hi-lo);raw=Math.pow(Math.max(0,Math.min(1,raw)),1.4);
+  const lo=Math.max(floorDb+12,-34), hi=-10;
+  let loud=(db-lo)/(hi-lo);loud=Math.pow(Math.max(0,Math.min(1,loud)),2.2);
+  if(loud>0.02){const r=readHf();const k=Math.max(.25,Math.min(1,(r-.08)/.22));bright+=(k-bright)*Math.min(1,dt*6);}
+  const raw=loud*bright;
   if(raw>level)level=Math.min(raw,level+RISE*dt);else level=Math.max(raw,level-FALL*dt);
   return level;
 }
 
 /* ---------- состояние игры ---------- */
-let phase='join';      // join | wait | count | race | done
+let phase='join';      // join | wait | count | race | done | out
 let game=null;         // последний ответ сервера
 let round=null;        // раунд, в котором мы играем
+let inRound=null;      // есть ли наша строка в текущем раунде (для финала)
 let progress=0, finishMs=null, raceStartLocal=0, raceDurMs=0, raceOver=false;
 let place=null,total=null,racedRound=null;
 let wakeLock=null;
@@ -192,10 +259,12 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 function applyGame(g){
   if(!g||!g.ok)return;
-  game=g;
+  game=Object.assign(game||{},g);
+  if(g.lang&&(g.lang!==lang||(g.title||'')!==titleTxt)){lang=g.lang;titleTxt=g.title||'';localStorage.setItem('loud:lang:'+EVENT,lang);applyLang();render()}
   if(round!==g.round_id){ // новый раунд → сбрасываемся, имя остаётся
-    round=g.round_id;progress=0;finishMs=null;raceOver=false;place=null;total=null;
+    round=g.round_id;progress=0;finishMs=null;raceOver=false;place=null;total=null;inRound=null;
   }
+  if('in_round' in g&&g.in_round!==null&&round===g.round_id)inRound=g.in_round;
   if(g.status==='finished'&&g.place){place=g.place;total=g.total;}
   if(typeof g.progress==='number'&&g.progress>progress&&round===g.round_id)progress=g.progress;
 }
@@ -218,34 +287,37 @@ function tickPhase(){
   if(phase==='join'||!game)return;
   const st=game.status;
   const startAt=game.started_at?Date.parse(game.started_at):0;
-  if(st==='waiting'){phase='wait';}
+  if(game.closed&&inRound===false&&st!=='finished'){phase='out';}
+  else if(st==='waiting'){phase='wait';}
   else if(st==='countdown'||st==='racing'){
-    if(raceOver){phase='done';}
+    if(game.closed&&inRound!==true){phase='wait';}
+    else if(raceOver){phase='done';}
     else if(st==='countdown'&&srvNow()<startAt){phase='count';racedRound=round;}
     else{
-      if(phase!=='race'){ // старт гонки: отсчёт длительности от момента, когда телефон увидел старт
+      if(phase!=='race'){ // старт гонки: время считаем от серверного старта с поправкой часов
         phase='race';racedRound=round;
-        raceStartLocal=performance.now()-(startAt?Math.max(0,Math.min(120000,srvNow()-startAt)):0);
-        raceDurMs=(game.duration_s||0)>0?game.duration_s*1000:90000;
+        raceStartLocal=performance.now()-(startAt?Math.max(0,Math.min(300000,srvNow()-startAt)):0);
+        raceDurMs=game.end_time!==false&&game.duration_s>0?game.duration_s*1000:Math.max(300,(game.track_s||30)*4)*1000;
       }
     }
   }
-  else if(st==='finished'){if(phase==='race'||phase==='count'){raceOver=true;}phase=(racedRound===round)?'done':'wait';}
+  else if(st==='finished'){if(phase==='race'||phase==='count'){raceOver=true;}
+    phase=(racedRound===round)?'done':(game.closed&&inRound===false?'out':'wait');}
   render();
 }
 
 function render(){
-  if(phase==='wait'){show('sWait');$('hName').textContent=me.name;
-    $('waitTxt').textContent=(game&&game.status==='finished')?'Гонка уже закончилась. Ждём следующую игру':'Ждём старта. Смотрите на большой экран';
+  if(phase==='wait'){show('sWait');$('hello').innerHTML=esc(T('hello')).replace('{n}','<b>'+esc(me.name)+'</b>');
+    $('waitTxt').textContent=(game&&game.status==='finished')?T('over'):T('wait');
     $('noMic').classList.toggle('hidden',micOn);$('m1').parentNode.classList.toggle('hidden',!micOn);$('m1lbl').classList.toggle('hidden',!micOn);}
   else if(phase==='count'){show('sCount');}
   else if(phase==='race'){show('sRace');$('retryMic2').classList.toggle('hidden',micOn);}
+  else if(phase==='out'){show('sOut');$('outTxt').textContent=T('out');}
   else if(phase==='done'){show('sDone');
-    if(place){$('dTop').textContent='Ваше место';$('dPlace').textContent=place;
-      $('dSub').textContent='из '+total+(total%10===1&&total%100!==11?' игрока':' игроков')+' · '+Math.round(progress)+'%';
-      $('dIco').textContent=place===1?'🏆':place<=3?'🥇':'🎉';
-      if(place===2)$('dIco').textContent='🥈';if(place===3)$('dIco').textContent='🥉';}
-    else{$('dTop').textContent='Финиш!';$('dPlace').textContent=Math.round(progress)+'%';$('dSub').textContent='Считаем места…';$('dIco').textContent='🏁';}
+    if(place){$('dTop').textContent=T('place');$('dPlace').textContent=place;
+      $('dSub').textContent=T('of',total)+' · '+Math.round(progress)+'%';
+      $('dIco').textContent=place===1?'🏆':place===2?'🥈':place===3?'🥉':'🎉';}
+    else{$('dTop').textContent=T('finish');$('dPlace').textContent=Math.round(progress)+'%';$('dSub').textContent=T('counting');$('dIco').textContent='🏁';}
   }
 }
 
@@ -260,34 +332,39 @@ setInterval(()=>{
     if(left<=0)tickPhase();}
   if(phase==='race'){
     const el=now-raceStartLocal;
-    const dur=(game&&game.duration_s>0)?game.duration_s:0;
-    // скорость: в гонке на время полная громкость ≈ финиш за 75% времени; «до финиша» ≈ 12 с
-    const speed=dur>0?100/(dur*0.75):100/12;
+    // длина трассы: столько секунд крика изо всех сил нужно до финиша
+    const speed=100/Math.max(10,(game&&game.track_s)||30);
     if(!raceOver&&progress<100){progress=Math.min(100,progress+lv*speed*dt);if(progress>=100&&finishMs==null)finishMs=Math.round(el);}
     if(el>raceDurMs+300&&!raceOver){raceOver=true;}
     $('m2').style.width=(lv*100)+'%';
     $('fill').style.width=progress+'%';$('car').style.left=progress+'%';
     $('pct').textContent=Math.round(progress)+'%';
-    if(raceOver||progress>=100){$('raceHint').textContent=progress>=100?'Финиш! 🏁 Ждём остальных':'Время вышло!';}
-    else $('raceHint').textContent='Чем громче, тем быстрее едет машинка';
+    $('raceHint').textContent=progress>=100?T('fin'):raceOver?T('timeUp'):T('hint');
   }
 },50);
 
 /* ---------- сеть: в гонке пульс ~0,8–1,1 с; в ожидании опрос игры ~1,5–1,8 с + пульс раз в 8 с ---------- */
+const GCOLS='status,round_id,duration_s,started_at,end_first,end_time,track_s,lang,title,closed,stage';
 let netBusy=false, lastBeat=0, fails=0, countBeat=false;
+async function pollGameRow(){
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),5000);
+  try{const r=await fetch(SB_URL+'/rest/v1/loud_games?code=eq.'+EVENT+'&select='+GCOLS,{headers:{apikey:SB_KEY},signal:ctl.signal});
+    if(!r.ok)throw new Error('http '+r.status);return await r.json();}finally{clearTimeout(tm)}
+}
 async function netLoop(){
-  if(phase!=='join'&&!netBusy){
+  if(!netBusy){
     netBusy=true;
     try{
       const now=Date.now();
-      if(phase==='race'||now-lastBeat>=8000||!game){lastBeat=now;await beat();}
+      if(phase==='join'){ // до входа: только узнать язык и заголовок (раз в 5 с)
+        if(now-lastBeat>=5000){lastBeat=now;const a=await pollGameRow();if(a&&a[0]&&a[0].lang&&(a[0].lang!==lang||(a[0].title||'')!==titleTxt)){lang=a[0].lang;titleTxt=a[0].title||'';localStorage.setItem('loud:lang:'+EVENT,lang);applyLang()}}
+      }
+      else if((phase==='race')||now-lastBeat>=8000||!game){lastBeat=now;await beat();}
       else{ // лёгкий опрос строки игры
-        const t0=Date.now();
-        const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),5000);let a;
-        try{const r=await fetch(SB_URL+'/rest/v1/loud_games?code=eq.'+EVENT+'&select=status,round_id,duration_s,started_at',{headers:{apikey:SB_KEY},signal:ctl.signal});
-          if(!r.ok)throw new Error('http '+r.status);a=await r.json();}finally{clearTimeout(tm)}
-        if(a&&a[0]){const prev=round;applyGame(Object.assign({ok:true},a[0]));if(prev!==round||game.status==='racing'||(game.status==='countdown'&&!countBeat)||(game.status==='finished'&&!place&&racedRound===round))lastBeat=0;
-          if(game.status==='countdown')countBeat=true;else countBeat=false;tickPhase();}
+        const a=await pollGameRow();
+        if(a&&a[0]){const prev=round;applyGame(Object.assign({ok:true},a[0]));
+          if(prev!==round||(game.status==='racing'&&phase!=='out')||(game.status==='countdown'&&!countBeat)||(game.status==='finished'&&!place&&racedRound===round))lastBeat=0;
+          countBeat=game.status==='countdown';tickPhase();}
       }
       fails=0;
     }catch(e){fails++;}
@@ -301,19 +378,19 @@ async function netLoop(){
 /* ---------- вход ---------- */
 function micError(e){
   const n=(e&&e.name)||'';
-  if(n==='NotAllowedError'||n==='SecurityError')return 'Микрофон запрещён. Нажмите «аА» или 🔒 в адресной строке → «Микрофон» → «Разрешить» и нажмите кнопку ниже.';
-  if(n==='NotFoundError')return 'Микрофон не найден на этом устройстве.';
-  return 'Не удалось включить микрофон. Откройте ссылку в Safari или Chrome (не внутри Instagram/Telegram) и попробуйте ещё раз.';
+  if(n==='NotAllowedError'||n==='SecurityError')return T('micDenied');
+  if(n==='NotFoundError')return T('micNone');
+  return T('micFail');
 }
 $('go').addEventListener('click',async()=>{
-  const name=Array.from($('nm').value.replace(/[\u0000-\u001f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,20).join('');
-  if(!name){$('err').textContent='Напишите имя, чтобы его увидели на экране';$('nm').focus();return;}
+  const name=Array.from($('nm').value.replace(/[\u0000-\u001f<>​-‏‪-‮⁦-⁩]/g,'').trim()).slice(0,20).join('');
+  if(!name){$('err').textContent=T('noName');$('nm').focus();return;}
   $('err').textContent='';me.name=name;saveMe();
-  const b=$('go');b.disabled=true;b.textContent='Включаю микрофон…';
+  const b=$('go');b.disabled=true;b.textContent=T('micBusy');
   let micErr=null;
   try{await startMic();}catch(e){micErr=e;}
   keepAwake();
-  phase='wait';b.disabled=false;b.textContent='🎤 Включить микрофон и играть';
+  phase='wait';b.disabled=false;b.textContent=T('go');lastBeat=0;
   if(micErr){$('noMicTxt').textContent=micError(micErr);}
   render();
   try{await beat();}catch(e){}
