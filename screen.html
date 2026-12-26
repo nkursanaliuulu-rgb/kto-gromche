@@ -37,7 +37,7 @@ canvas.full{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-ev
 #cntL{font-size:58px;font-weight:800}
 #cntMic{margin-top:6px;font-size:40px;font-weight:700;color:var(--lime);text-shadow:0 0 18px rgba(182,255,59,.5)}
 #chips{margin-top:30px;flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:14px;overflow:hidden}
-.chip{font-size:31px;font-weight:700;padding:10px 22px;border-radius:99px;background:rgba(255,255,255,.08);border:2px solid rgba(34,230,255,.55);box-shadow:0 0 14px rgba(34,230,255,.25);white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis;animation:chipIn .5s cubic-bezier(.2,.9,.3,1.3)}
+.chip{unicode-bidi:isolate;font-size:31px;font-weight:700;padding:10px 22px;border-radius:99px;background:rgba(255,255,255,.08);border:2px solid rgba(34,230,255,.55);box-shadow:0 0 14px rgba(34,230,255,.25);white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis;animation:chipIn .5s cubic-bezier(.2,.9,.3,1.3)}
 .chip.mic{border-color:var(--lime);box-shadow:0 0 16px rgba(182,255,59,.35)}
 .chip.mic::before{content:'🎤 ';font-size:.85em}
 .chip.more{border-style:dashed;border-color:rgba(255,255,255,.4);color:#d8ccf5}
@@ -75,7 +75,7 @@ canvas.full{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-ev
 #finishLine{position:absolute;top:0;bottom:0;right:70px;width:26px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/26px 26px;opacity:.85;box-shadow:0 0 30px rgba(255,255,255,.4)}
 .lane{position:absolute;left:0;right:0;height:72px;transition:top .55s cubic-bezier(.3,.8,.3,1)}
 .lane .rk{position:absolute;left:0;top:6px;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 30px 'Unbounded',sans-serif;background:rgba(255,255,255,.12);color:#fff}
-.lane .nm{position:absolute;left:76px;top:0;width:330px;height:72px;line-height:72px;font-size:38px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .nm{unicode-bidi:isolate;position:absolute;left:76px;top:0;width:330px;height:72px;line-height:72px;font-size:38px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lane .tr{position:absolute;left:420px;right:70px;top:30px;height:12px;border-radius:6px;background:rgba(255,255,255,.1)}
 .lane .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;width:0;background:linear-gradient(90deg,transparent,var(--c));box-shadow:0 0 16px var(--c)}
 .lane .car{position:absolute;top:50%;left:0;transform:translate(0,-56%);font-size:64px;line-height:1;filter:drop-shadow(0 0 14px var(--c))}
@@ -101,7 +101,7 @@ canvas.full{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-ev
 #dWin{font-size:150px;line-height:1.1;margin-top:18px;max-width:1800px;text-align:center;white-space:nowrap;padding:0 30px}
 #podium{display:flex;align-items:flex-end;gap:40px;margin-top:50px}
 .pd{width:400px;display:flex;flex-direction:column;align-items:center}
-.pd .pn{font-size:44px;font-weight:800;max-width:400px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:12px}
+.pd .pn{unicode-bidi:isolate;font-size:44px;font-weight:800;max-width:400px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:12px}
 .pd .pb{width:100%;border-radius:24px 24px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:18px;font:900 80px 'Unbounded',sans-serif}
 .pd .pb small{font:700 30px 'Rubik',sans-serif;opacity:.85;margin-top:4px}
 .pd.p1 .pb{height:300px;background:linear-gradient(180deg,#ffe14d,#ff9d00);color:#3a2300;box-shadow:0 0 60px rgba(255,225,77,.6)}
@@ -178,7 +178,7 @@ canvas.full{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-ev
   <div id="lock"></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
+<script src="qrcode.min.js"></script>
 <script>
 const SB_URL='https://pxkqsapnjphofiktrzes.supabase.co';
 const SB_KEY='sb_publishable_SZ4yZkWnImwGW6wJpXi2Ow_cGaVbdNL';
@@ -196,6 +196,8 @@ if(!hostKey){hostKey=Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.
 let duration=+(localStorage.getItem('loud:dur')??20);
 
 /* ---------- сеть ---------- */
+async function getJ(url,ms=4000){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);
+  try{const r=await fetch(url,{headers:{apikey:SB_KEY},signal:ctl.signal});if(!r.ok)throw new Error('http '+r.status);return await r.json()}finally{clearTimeout(t)}}
 async function rpc(fn,body){
   const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),6000);
   try{const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal});
@@ -209,14 +211,15 @@ const srvNow=()=>Date.now()+clockOff;
 let game={status:'waiting',round_id:null,duration_s:duration,started_at:null};
 let gameKnown=false;
 async function pollGame(){ // лёгкое чтение игры + серверное время, без записи
-  const t0=Date.now();const g=await rpc('loud_beat',{p_code:EVENT,p_round:-1,p_id:null,p_token:null,p_name:null});
+  const t0=Date.now();const seq=hostSeq;const g=await rpc('loud_beat',{p_code:EVENT,p_round:-1,p_id:null,p_token:null,p_name:null});
   noteClock(g.now,t0,Date.now());
-  if(g.ok){setGame(g);gameKnown=true}
+  if(g.ok&&seq===hostSeq&&!hostBusy){setGame(g);gameKnown=true}
   return g;
 }
+let hostSeq=0,hostBusy=0;
 async function host(action){
-  const t0=Date.now();
-  const g=await rpc('loud_host',{p_code:EVENT,p_key:hostKey,p_action:action,p_duration:duration});
+  const t0=Date.now();hostBusy++;
+  let g;try{g=await rpc('loud_host',{p_code:EVENT,p_key:hostKey,p_action:action,p_duration:duration})}finally{hostBusy--;hostSeq++}
   if(g.now)noteClock(g.now,t0,Date.now());
   if(!g.ok){if(g.error==='locked')showLock();throw new Error(g.error||'host')}
   hideLock();setGame(g);gameKnown=true;return g;
@@ -233,14 +236,13 @@ const P=new Map(); // id -> {id,name,t(цель),d(показ),mic,fin,up,seen}
 let players=[]; let lastPlayersAt=0, pollMs=[];
 async function pollPlayers(){
   if(game.round_id==null)return;
-  const t0=performance.now();
-  const url=SB_URL+'/rest/v1/loud_players?game_code=eq.'+EVENT+'&round_id=eq.'+game.round_id+
+  const t0=performance.now();const rid=game.round_id;
+  const url=SB_URL+'/rest/v1/loud_players?game_code=eq.'+EVENT+'&round_id=eq.'+rid+
     '&select=player_id,name,progress,mic,finish_ms,updated_at&order=progress.desc,finish_ms.asc.nullslast&limit=2000';
-  const r=await fetch(url,{headers:{apikey:SB_KEY}});
-  if(!r.ok)throw new Error('http '+r.status);
-  const a=await r.json();
+  const a=await getJ(url);
+  if(game.round_id!==rid)return;
   pollMs.push(performance.now()-t0);if(pollMs.length>40)pollMs.shift();
-  const seenRound=game.round_id;
+  const seenRound=rid;
   for(const p of a){
     let o=P.get(p.player_id);
     if(!o||o.round!==seenRound){o={id:p.player_id,d:0,seen:performance.now(),round:seenRound};P.set(p.player_id,o)}
@@ -256,7 +258,7 @@ window.__stats=()=>({players:players.length,avgPollMs:pollMs.reduce((s,x)=>s+x,0
 
 /* ---------- QR ---------- */
 const guestUrl=new URL('index.html?e='+EVENT,location.href).href;
-QRCode.toCanvas($('qr'),guestUrl,{width:430,margin:1,errorCorrectionLevel:'M',color:{dark:'#140630',light:'#ffffff'}},e=>{if(e)console.error(e)});
+try{QRCode.toCanvas($('qr'),guestUrl,{width:430,margin:1,errorCorrectionLevel:'M',color:{dark:'#140630',light:'#ffffff'}},e=>{if(e)console.error(e)})}catch(e){console.error(e)}
 $('qrUrl').textContent=guestUrl.replace(/^https?:\/\//,'');
 
 /* ---------- настройки ---------- */
@@ -282,7 +284,7 @@ const chipEls=new Map();
 function plural(n,a,b,c){const m10=n%10,m100=n%100;return m10===1&&m100!==11?a:(m10>=2&&m10<=4&&(m100<12||m100>14))?b:c}
 function renderWait(){
   const now=srvNow();
-  const alive=players.filter(p=>now-p.up<20000);
+  const alive=players.filter(p=>now-p.up<30000);
   const mic=alive.filter(p=>p.mic).length;
   $('cntN').textContent=alive.length;$('cntL').textContent=plural(alive.length,'игрок','игрока','игроков');
   $('cntMic').textContent='🎤 микрофон включён у '+mic;
@@ -372,7 +374,7 @@ const fx=$('fx').getContext('2d');const stars=[];for(let i=0;i<90;i++)stars.push
 function drawFx(t){fx.clearRect(0,0,1920,1080);for(const s of stars){fx.globalAlpha=.25+.35*Math.sin(t/700+s.p)**2;fx.fillStyle=s.c;fx.beginPath();fx.arc(s.x,s.y,s.r,0,7);fx.fill()}fx.globalAlpha=1}
 
 /* ---------- управление ---------- */
-let busy=false,netErr=0,finishing=false,finishedShown=null,lastCd=null,raceStartedAt=0;
+let nextTry=0,busy=false,netErr=0,finishing=false,finishedShown=null,lastCd=null,raceStartedAt=0;
 async function doStart(){
   if(busy)return;audio();parts=[];confUntil=0;busy=true;$('bStart').disabled=true;
   try{const prevRound=game.round_id;await host('start');if(game.round_id!==prevRound){P.clear();players=[]}lastCd=null;finishing=false;finishedShown=null}
@@ -412,10 +414,10 @@ function frame(t){
     const el=(now-sa)/1000;const dur=game.duration_s||0;
     $('rTimer').textContent=dur>0?Math.max(0,Math.ceil(dur-el)):Math.floor(el)+' с';
     renderRace();
-    if(st==='countdown'&&!busy){busy=true;host('race').catch(()=>{}).finally(()=>busy=false)}
+    if(st==='countdown'&&!busy&&t>nextTry){busy=true;host('race').catch(()=>{nextTry=performance.now()+2000}).finally(()=>busy=false)}
     const leader=players.reduce((m,p)=>Math.max(m,p.t),0);
-    if(!finishing&&((dur>0&&el>dur+1.5)||(dur===0&&(leader>=100||el>90)))){finishing=true;
-      setTimeout(()=>host('finish').catch(()=>{finishing=false}),dur===0?800:0)}
+    if(!finishing&&t>nextTry&&((dur>0&&el>dur+1.5)||(dur===0&&(leader>=100||el>90)))){finishing=true;
+      setTimeout(()=>host('finish').catch(()=>{finishing=false;nextTry=performance.now()+2000}),dur===0?800:0)}
   }
   else if(st==='finished'){
     if(view==='race'||view==='count'||view===''||finishedShown!==game.round_id){
@@ -437,11 +439,11 @@ async function playersLoop(){
   setTimeout(playersLoop,fast?450:(game.status==='finished'?4000:1000));
 }
 async function gameLoop(){
-  try{await pollGame()}catch(e){netErr++}
+  try{const g=await pollGame();if(!g.ok&&g.error==='no_game')await host('open')}catch(e){netErr++}
   setTimeout(gameLoop,game.status==='countdown'?700:2000);
 }
 (async()=>{
-  try{const g=await pollGame();if(!g.ok){await host('open').catch(()=>{});}}catch(e){}
+  for(let i=0;i<3&&!gameKnown;i++){try{const g=await pollGame();if(!g.ok)await host('open')}catch(e){await new Promise(r=>setTimeout(r,1500))}}
   if(game.round_id==null)game.round_id=1;
   playersLoop();gameLoop();requestAnimationFrame(frame);
 })();
