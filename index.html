@@ -174,13 +174,15 @@ const saveMe=()=>{try{localStorage.setItem(LS,JSON.stringify(me))}catch(e){}};
 $('nm').value=me.name||'';
 
 /* ---------- сервер ---------- */
+let rttE=400; // сглаженное время ответа сервера (мс): по нему сами сбавляем частоту, когда сервер загружен
+function noteRtt(ms){rttE=rttE*0.7+Math.min(8000,ms)*0.3}
 async function rpc(fn,body){
-  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),6000);
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),6000);const t0=performance.now();
   try{
     const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal});
     if(!r.ok)throw new Error('http '+r.status);
-    return await r.json();
-  }finally{clearTimeout(t)}
+    const j=await r.json();noteRtt(performance.now()-t0);return j;
+  }catch(e){noteRtt(6000);throw e}finally{clearTimeout(t)}
 }
 let clockOff=0, offSamples=[]; // серверное время - локальное (мс)
 function noteClock(srvIso,t0,t1){
@@ -334,8 +336,8 @@ setInterval(()=>{
     const el=now-raceStartLocal;
     // длина трассы: столько секунд крика изо всех сил нужно до финиша
     const speed=100/Math.max(10,(game&&game.track_s)||30);
-    if(!raceOver&&progress<100){progress=Math.min(100,progress+lv*speed*dt);if(progress>=100&&finishMs==null)finishMs=Math.round(el);}
-    if(el>raceDurMs+300&&!raceOver){raceOver=true;}
+    if(!raceOver&&progress<100){progress=Math.min(100,progress+lv*speed*dt);if(progress>=100&&finishMs==null){finishMs=Math.round(el);urgent=true;}}
+    if(el>raceDurMs+300&&!raceOver){raceOver=true;urgent=true;}
     $('m2').style.width=(lv*100)+'%';
     $('fill').style.width=progress+'%';$('car').style.left=progress+'%';
     $('pct').textContent=Math.round(progress)+'%';
@@ -345,7 +347,14 @@ setInterval(()=>{
 
 /* ---------- сеть: в гонке пульс ~0,8–1,1 с; в ожидании опрос игры ~1,5–1,8 с + пульс раз в 8 с ---------- */
 const GCOLS='status,round_id,duration_s,started_at,end_first,end_time,track_s,lang,title,closed,stage';
-let netBusy=false, lastBeat=0, fails=0, countBeat=false;
+let netBusy=false, lastBeat=0, fails=0, countBeat=false, urgent=false, sentDone=false;
+let nPlayers=0, cntRound=null; // сколько гостей в заезде: чем больше, тем реже каждый телефон пишет серверу
+async function countPlayers(){
+  if(cntRound===round||round==null)return;cntRound=round;
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),5000);
+  try{const r=await fetch(SB_URL+'/rest/v1/loud_players?game_code=eq.'+EVENT+'&round_id=eq.'+round+'&select=player_id&limit=1',{headers:{apikey:SB_KEY,Prefer:'count=exact'},signal:ctl.signal});
+    const m=(r.headers.get('content-range')||'').match(/\/(\d+)/);if(m)nPlayers=+m[1];}catch(e){cntRound=null}finally{clearTimeout(tm)}
+}
 async function pollGameRow(){
   const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),5000);
   try{const r=await fetch(SB_URL+'/rest/v1/loud_games?code=eq.'+EVENT+'&select='+GCOLS,{headers:{apikey:SB_KEY},signal:ctl.signal});
@@ -359,18 +368,21 @@ async function netLoop(){
       if(phase==='join'){ // до входа: только узнать язык и заголовок (раз в 5 с)
         if(now-lastBeat>=5000){lastBeat=now;const a=await pollGameRow();if(a&&a[0]&&a[0].lang&&(a[0].lang!==lang||(a[0].title||'')!==titleTxt)){lang=a[0].lang;titleTxt=a[0].title||'';localStorage.setItem('loud:lang:'+EVENT,lang);applyLang()}}
       }
-      else if((phase==='race')||now-lastBeat>=8000||!game){lastBeat=now;await beat();}
-      else{ // лёгкий опрос строки игры
-        const a=await pollGameRow();
-        if(a&&a[0]){const prev=round;applyGame(Object.assign({ok:true},a[0]));
-          if(prev!==round||(game.status==='racing'&&phase!=='out')||(game.status==='countdown'&&!countBeat)||(game.status==='finished'&&!place&&racedRound===round))lastBeat=0;
-          countBeat=game.status==='countdown';tickPhase();}
+      else if(phase==='race'||urgent||(phase==='done'&&!sentDone)||now-lastBeat>=15000||!game){
+        const wasDone=phase==='done';urgent=false;lastBeat=now;await beat();if(wasDone)sentDone=true;}
+      else{ // лёгкий опрос игры (чтение, без записи)
+        const g0=await rpc('loud_beat',{p_code:EVENT,p_round:-1,p_id:null,p_token:null,p_name:null});
+        const a=g0&&g0.ok?[g0]:null;
+        if(a&&a[0]){const prev=round;if(a[0].round_id!==round)sentDone=false;delete a[0].in_round;delete a[0].place;delete a[0].progress;applyGame(Object.assign({ok:true},a[0]));
+          if(prev!==round||(game.status==='racing'&&phase!=='out'&&phase!=='done')||(game.status==='countdown'&&!countBeat)||(game.status==='finished'&&!place&&racedRound===round))lastBeat=0;
+          countBeat=game.status==='countdown';tickPhase();if(game.status==='countdown'||game.status==='racing')countPlayers();}
       }
       fails=0;
     }catch(e){fails++;}
     netBusy=false;
   }
-  const base=phase==='race'?800:phase==='count'?700:1500;
+  // частота сама подстраивается под загрузку сервера: 20 гостей — раз в ~1 с, 250 гостей — раз в ~4 с
+  const base=urgent?60:phase==='race'?Math.min(4500,Math.max(900,nPlayers*16,600+2.5*rttE)):phase==='count'?Math.min(2000,800+rttE):Math.min(6000,2200+2*rttE);
   const back=fails?Math.min(8000,500*2**fails)*Math.random():0;
   setTimeout(netLoop,base+Math.random()*300+back);
 }

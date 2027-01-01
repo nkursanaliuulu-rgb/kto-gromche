@@ -367,7 +367,7 @@ async function pollPlayers(){
   for(const p of a){
     let o=P.get(p.player_id);
     if(!o||o.round!==rid){o={id:p.player_id,d:0,seen:performance.now(),round:rid};P.set(p.player_id,o)}
-    o.name=p.name;o.t=p.progress;o.mic=p.mic;o.fin=p.finish_ms;o.up=Date.parse(p.updated_at);
+    o.name=p.name;if(p.progress!==o.t){const n=performance.now();if(o.tAt&&p.progress>o.t)o.v=Math.min(30,(p.progress-o.t)/Math.max(.3,(n-o.tAt)/1000));o.tAt=n;}o.t=p.progress;o.mic=p.mic;o.fin=p.finish_ms;o.up=Date.parse(p.updated_at);
   }
   const ids=new Set(a.map(p=>p.player_id));
   for(const [k,o] of P)if(!ids.has(k)||o.round!==rid)P.delete(k);
@@ -566,7 +566,11 @@ function frame(t){
   const dt=Math.min(.1,(t-lastT)/1000);lastT=t;
   drawFx(t);drawConf();
   const k=1-Math.exp(-dt*4.5);
-  for(const p of players){p.d+=(p.t-p.d)*k;if(Math.abs(p.t-p.d)<.05)p.d=p.t}
+  // при 200+ гостях телефоны пишут раз в ~4 с: между обновлениями машинка едет дальше с прежней скоростью (назад не откатывается)
+  const live=game.status==='racing';
+  for(const p of players){let g=p.t;
+    if(live&&p.v&&p.fin==null&&p.tAt)g=Math.min(100,p.t+p.v*Math.min(4.5,(t-p.tAt)/1000));
+    const nd=p.d+(g-p.d)*k;p.d=(live&&nd<p.d)?p.d:nd;if(Math.abs(g-p.d)<.05)p.d=g}
   const st=game.status, now=srvNow(), sa=game.started_at?Date.parse(game.started_at):0;
   if(st==='waiting'){setView('wait');renderWait()}
   else if(st==='countdown'&&now<sa){
